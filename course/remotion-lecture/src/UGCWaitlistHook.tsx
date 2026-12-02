@@ -2,15 +2,16 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
+  Img,
   interpolate,
   staticFile,
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
 
-/** 9:16 sales/UGC-style hook → DigProg waitlist */
+/** 9:16 DigProg explainer → waitlist (digprog.com) */
 export const UGC_FPS = 30;
-export const UGC_DURATION = 30 * 32; // ~32s covers VO + CTA hold
+export const UGC_DURATION = 30 * 26; // ~26s covers VO + CTA hold
 export const UGC_WIDTH = 1080;
 export const UGC_HEIGHT = 1920;
 
@@ -24,63 +25,71 @@ const clamp = {
   extrapolateRight: "clamp" as const,
 };
 
-const Logo: React.FC<{ size?: number }> = ({ size = 72 }) => (
-  <svg width={size} height={size} viewBox="0 0 64 64" fill="none">
-    <circle cx="24" cy="30" r="15" fill={WHITE} />
-    <rect x="35.5" y="8" width="6" height="30" rx="1.5" fill={WHITE} />
-    <circle cx="40" cy="34" r="15" fill={ORANGE} />
-    <rect x="22.5" y="34" width="6" height="22" rx="1.5" fill={ORANGE} />
-  </svg>
+const BrandMark: React.FC<{ size?: number }> = ({ size = 72 }) => (
+  <Img
+    src={staticFile("logo-dp.png")}
+    style={{
+      width: size,
+      height: size,
+      objectFit: "contain",
+      borderRadius: size * 0.22,
+    }}
+  />
 );
 
 export const UGCWaitlistHook: React.FC = () => {
   const f = useCurrentFrame();
   const { fps } = useVideoConfig();
 
+  // Timed to ~22s VO + CTA hold
   const scene =
-    f < 3 * fps
+    f < 4 * fps
       ? 0
-      : f < 10 * fps
+      : f < 8 * fps
         ? 1
-        : f < 18 * fps
+        : f < 13 * fps
           ? 2
-          : f < 24 * fps
+          : f < 18 * fps
             ? 3
             : 4;
 
   const fade = (a: number, b: number) =>
-    interpolate(f, [a, a + 8, b - 8, b], [0, 1, 1, 0], clamp);
+    interpolate(f, [a, a + 6, b - 6, b], [0, 1, 1, 0], clamp);
 
-  const s0 = fade(0, 3 * fps);
-  const s1 = fade(3 * fps, 10 * fps);
-  const s2 = fade(10 * fps, 18 * fps);
-  const s3 = fade(18 * fps, 24 * fps);
-  const s4 = fade(24 * fps, UGC_DURATION);
+  const s0 = fade(0, 4 * fps);
+  const s1 = fade(4 * fps, 8 * fps);
+  const s2 = fade(8 * fps, 13 * fps);
+  const s3 = fade(13 * fps, 18 * fps);
+  const s4 = fade(18 * fps, UGC_DURATION);
 
   return (
     <AbsoluteFill style={{ background: NAVY, fontFamily: FONT }}>
-      <Audio src={staticFile("ugc-waitlist-hook.mp3")} />
+      <Audio src={staticFile("ugc-digprog-explain.mp3")} />
 
+      {/* Top brand lockup */}
       <div
         style={{
           position: "absolute",
-          top: 64,
-          left: 56,
+          top: 56,
+          left: 48,
+          right: 48,
           display: "flex",
           alignItems: "center",
           gap: 16,
-          opacity: 0.95,
+          opacity: 0.98,
         }}
       >
-        <Logo size={64} />
+        <BrandMark size={68} />
         <div>
-          <div style={{ color: WHITE, fontWeight: 800, fontSize: 36 }}>DigProg</div>
+          <div style={{ color: WHITE, fontWeight: 800, fontSize: 38, letterSpacing: -0.5 }}>
+            DigProg
+          </div>
           <div
             style={{
               color: ORANGE,
-              fontSize: 16,
-              fontWeight: 700,
-              letterSpacing: 3,
+              fontSize: 15,
+              fontWeight: 750,
+              letterSpacing: 2.5,
             }}
           >
             BUSINESS EDUCATION
@@ -88,32 +97,50 @@ export const UGCWaitlistHook: React.FC = () => {
         </div>
       </div>
 
+      {/* 0 — What DigProg is */}
       {scene === 0 && (
         <AbsoluteFill
           style={{
             opacity: s0,
             justifyContent: "center",
-            padding: "0 64px",
+            padding: "0 56px",
           }}
         >
+          <div style={{ color: ORANGE, fontWeight: 800, fontSize: 24, marginBottom: 18 }}>
+            WHAT IS DIGPROG?
+          </div>
           <div
             style={{
               color: WHITE,
-              fontSize: 72,
+              fontSize: 64,
               fontWeight: 800,
-              lineHeight: 1.15,
-              letterSpacing: -1.5,
+              lineHeight: 1.12,
+              letterSpacing: -1.2,
             }}
           >
-            Friends love your app.
+            Business education
             <br />
-            <span style={{ color: ORANGE }}>Will they pay?</span>
+            for beginners who
+            <br />
+            want to <span style={{ color: ORANGE }}>launch</span>.
+          </div>
+          <div
+            style={{
+              marginTop: 28,
+              color: "rgba(247,250,255,0.72)",
+              fontSize: 30,
+              lineHeight: 1.35,
+              fontWeight: 600,
+            }}
+          >
+            Real offers. Real practice. Not guru theater.
           </div>
         </AbsoluteFill>
       )}
 
+      {/* 1 — Not a binge course */}
       {scene === 1 && (
-        <AbsoluteFill style={{ opacity: s1, padding: "220px 56px 120px" }}>
+        <AbsoluteFill style={{ opacity: s1, padding: "220px 52px 120px" }}>
           <div
             style={{
               background: "rgba(255,255,255,0.08)",
@@ -123,73 +150,78 @@ export const UGCWaitlistHook: React.FC = () => {
             }}
           >
             <div style={{ color: ORANGE, fontWeight: 800, fontSize: 22, marginBottom: 16 }}>
-              REAL TALK
+              NOT ANOTHER 40-HOUR COURSE
             </div>
-            <div style={{ color: WHITE, fontSize: 48, fontWeight: 750, lineHeight: 1.25 }}>
-              Interest is useful.
+            <div style={{ color: WHITE, fontSize: 46, fontWeight: 800, lineHeight: 1.22 }}>
+              ~100 short lessons.
               <br />
-              It is not paying demand.
+              Quizzes that force practice.
             </div>
             <div
               style={{
-                marginTop: 28,
-                color: "rgba(247,250,255,0.7)",
+                marginTop: 26,
+                color: "rgba(247,250,255,0.72)",
                 fontSize: 28,
                 lineHeight: 1.4,
               }}
             >
-              A purchase is stronger evidence than praise — one sale still isn’t long-term proof.
+              About 6 hours total. Built to finish — not binge.
             </div>
           </div>
         </AbsoluteFill>
       )}
 
+      {/* 2 — The method */}
       {scene === 2 && (
         <AbsoluteFill
           style={{
             opacity: s2,
             justifyContent: "center",
             padding: "0 48px",
-            gap: 28,
           }}
         >
           <div
             style={{
               color: WHITE,
-              fontSize: 44,
+              fontSize: 40,
               fontWeight: 750,
               textAlign: "center",
-              marginBottom: 20,
+              marginBottom: 28,
             }}
           >
-            A business has three parts
+            The DigProg method
           </div>
           <div
             style={{
               display: "flex",
               flexDirection: "column",
-              gap: 18,
+              gap: 16,
               alignItems: "center",
             }}
           >
-            {["Customer", "Offer", "Delivery"].map((label, i) => (
-              <React.Fragment key={label}>
+            {[
+              { t: "Customer", d: "Who pays?" },
+              { t: "Offer", d: "What do they buy?" },
+              { t: "Delivery", d: "How do you fulfill?" },
+            ].map((row, i) => (
+              <React.Fragment key={row.t}>
                 <div
                   style={{
-                    width: "86%",
+                    width: "90%",
                     background: ORANGE,
                     color: NAVY,
-                    fontWeight: 800,
-                    fontSize: 44,
-                    textAlign: "center",
-                    padding: "22px 20px",
                     borderRadius: 18,
+                    padding: "20px 24px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
                   }}
                 >
-                  {label}
+                  <span style={{ fontWeight: 800, fontSize: 40 }}>{row.t}</span>
+                  <span style={{ fontWeight: 700, fontSize: 24, opacity: 0.85 }}>{row.d}</span>
                 </div>
                 {i < 2 && (
-                  <div style={{ color: WHITE, fontSize: 40, fontWeight: 700 }}>↓</div>
+                  <div style={{ color: WHITE, fontSize: 34, fontWeight: 700 }}>↓</div>
                 )}
               </React.Fragment>
             ))}
@@ -197,32 +229,32 @@ export const UGCWaitlistHook: React.FC = () => {
         </AbsoluteFill>
       )}
 
+      {/* 3 — Core truth */}
       {scene === 3 && (
         <AbsoluteFill style={{ opacity: s3, padding: "240px 56px" }}>
           <div style={{ color: ORANGE, fontWeight: 800, fontSize: 24, marginBottom: 18 }}>
-            DIGPROG
+            CORE RULE
           </div>
           <div
             style={{
               color: WHITE,
               fontSize: 52,
               fontWeight: 800,
-              lineHeight: 1.2,
+              lineHeight: 1.18,
               marginBottom: 28,
             }}
           >
-            ~100 short lessons.
+            Interest is useful.
             <br />
-            Quizzes that force practice.
-            <br />
-            No 40-hour water.
+            <span style={{ color: ORANGE }}>It is not paying demand.</span>
           </div>
           <div style={{ color: "rgba(247,250,255,0.75)", fontSize: 30, lineHeight: 1.4 }}>
-            Built for beginners who want a real first offer — not another binge course.
+            One sale beats a hundred compliments. DigProg trains that loop.
           </div>
         </AbsoluteFill>
       )}
 
+      {/* 4 — CTA */}
       {scene === 4 && (
         <AbsoluteFill
           style={{
@@ -233,23 +265,25 @@ export const UGCWaitlistHook: React.FC = () => {
             textAlign: "center",
           }}
         >
-          <Logo size={120} />
+          <BrandMark size={128} />
           <div
             style={{
-              marginTop: 36,
+              marginTop: 32,
               color: WHITE,
-              fontSize: 56,
+              fontSize: 52,
               fontWeight: 800,
               lineHeight: 1.15,
             }}
           >
-            Join the waitlist
+            Join the DigProg
+            <br />
+            waitlist
           </div>
           <div
             style={{
-              marginTop: 18,
+              marginTop: 16,
               color: ORANGE,
-              fontSize: 36,
+              fontSize: 34,
               fontWeight: 800,
             }}
           >
@@ -257,44 +291,45 @@ export const UGCWaitlistHook: React.FC = () => {
           </div>
           <div
             style={{
-              marginTop: 40,
+              marginTop: 36,
               background: WHITE,
               color: NAVY,
               fontWeight: 800,
-              fontSize: 34,
-              padding: "22px 36px",
+              fontSize: 40,
+              padding: "22px 40px",
               borderRadius: 18,
+              letterSpacing: -0.5,
             }}
           >
-            digprog.vercel.app
+            digprog.com
           </div>
           <div
             style={{
-              marginTop: 28,
-              color: "rgba(247,250,255,0.65)",
-              fontSize: 24,
+              marginTop: 24,
+              color: "rgba(247,250,255,0.7)",
+              fontSize: 26,
+              fontWeight: 650,
             }}
           >
-            Link in bio · start with Lesson 01
+            Type it · bio link · start today
           </div>
         </AbsoluteFill>
       )}
 
-      {/* Caption-safe bottom brand bar */}
       <div
         style={{
           position: "absolute",
-          bottom: 48,
+          bottom: 44,
           left: 0,
           right: 0,
           textAlign: "center",
           color: "rgba(247,250,255,0.35)",
-          fontSize: 20,
+          fontSize: 18,
           fontWeight: 650,
           letterSpacing: 2,
         }}
       >
-        DIGPROG · BUSINESS EDUCATION
+        DIGPROG · BUSINESS EDUCATION · digprog.com
       </div>
     </AbsoluteFill>
   );

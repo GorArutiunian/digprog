@@ -19,10 +19,25 @@ import {
   UGC_HEIGHT,
   UGC_WIDTH,
 } from "./UGCWaitlistHook";
+import {
+  DigProgExplainer,
+  DP_EXPLAIN_DURATION,
+  DP_EXPLAIN_FPS,
+  DP_EXPLAIN_HEIGHT,
+  DP_EXPLAIN_WIDTH,
+} from "./DigProgExplainer";
 
 export const RemotionRoot: React.FC = () => {
   return (
     <>
+      <Composition
+        id="DigProgExplainer"
+        component={DigProgExplainer}
+        durationInFrames={DP_EXPLAIN_DURATION}
+        fps={DP_EXPLAIN_FPS}
+        width={DP_EXPLAIN_WIDTH}
+        height={DP_EXPLAIN_HEIGHT}
+      />
       <Composition
         id="UGCWaitlistHook"
         component={UGCWaitlistHook}
