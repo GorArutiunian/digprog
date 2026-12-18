@@ -1,3 +1,14 @@
+export type Account = {
+  id: string;
+  email: string;
+  name: string;
+  /** True once the account has a purchase (or free access). */
+  member: boolean;
+  plan: string | null;
+};
+
+export type AuthResult = { ok: true; user: Account } | { ok: false; error: string; code?: string };
+
 export type LessonMedia = {
   video: string;
   poster: string;
@@ -9,6 +20,63 @@ export type MediaResult =
   | { status: "sign_in_required" }
   | { status: "not_a_member" }
   | { status: "error"; message: string };
+
+const OFFLINE = "Could not reach the server. Check your connection and try again.";
+const FAILED = "Something went wrong. Please try again.";
+
+async function post(action: string, body: object = {}) {
+  const res = await fetch(`/api/auth?action=${action}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as { error?: string; code?: string; user?: Account };
+  return { res, data };
+}
+
+async function accountAction(action: string, body: object): Promise<AuthResult> {
+  try {
+    const { res, data } = await post(action, body);
+    if (!res.ok || !data.user) return { ok: false, error: data.error ?? FAILED, code: data.code };
+    return { ok: true, user: data.user };
+  } catch {
+    return { ok: false, error: OFFLINE };
+  }
+}
+
+export const signUp = (name: string, email: string, password: string) =>
+  accountAction("signup", { name, email, password });
+
+export const signIn = (email: string, password: string) => accountAction("login", { email, password });
+
+export const resetPassword = (token: string, password: string) => accountAction("reset", { token, password });
+
+/** Always reports success for a valid email, whether or not an account exists. */
+export async function requestPasswordReset(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    const { res, data } = await post("forgot", { email });
+    return res.ok ? { ok: true } : { ok: false, error: data.error ?? FAILED };
+  } catch {
+    return { ok: false, error: OFFLINE };
+  }
+}
+
+export async function signOut() {
+  try {
+    await post("logout");
+  } catch {
+    // The cookie expires on its own; the page still forgets the user.
+  }
+}
+
+/** The signed-in account, null when signed out. Throws when the server cannot be reached. */
+export async function fetchAccount(): Promise<Account | null> {
+  const res = await fetch("/api/auth?action=session", { credentials: "same-origin" });
+  if (!res.ok) throw new Error(`Session check failed (${res.status}).`);
+  const data = (await res.json()) as { signedIn: boolean; user?: Account };
+  return data.signedIn && data.user ? data.user : null;
+}
 
 /** Asks the server for short-lived video links. Only signed-in members get them. */
 export async function fetchLessonMedia(id: string, signal?: AbortSignal): Promise<MediaResult> {
@@ -22,22 +90,6 @@ export async function fetchLessonMedia(id: string, signal?: AbortSignal): Promis
     if (!res.ok) return { status: "error", message: "The video could not be loaded. Please try again." };
     return { status: "ok", media: (await res.json()) as LessonMedia };
   } catch {
-    return { status: "error", message: "Could not reach the server. Check your connection and try again." };
-  }
-}
-
-/** Emails a sign-in link. The server gives the same answer for members and non-members. */
-export async function requestSignInLink(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
-  try {
-    const res = await fetch("/api/auth?action=request", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email }),
-    });
-    const data = (await res.json().catch(() => ({}))) as { error?: string };
-    if (!res.ok) return { ok: false, error: data.error ?? "Something went wrong. Please try again." };
-    return { ok: true };
-  } catch {
-    return { ok: false, error: "Could not reach the server. Check your connection and try again." };
+    return { status: "error", message: OFFLINE };
   }
 }

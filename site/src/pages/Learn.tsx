@@ -1,10 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { catalog, type CatalogLevel } from "../data/catalog";
+import { SALE_ENDS_LABEL, saleActive } from "../lib/pricing";
 import { countCompleted, loadProgress } from "../lib/progress";
+import { useSession } from "../lib/session";
 import "./Learn.css";
 
 export function Learn() {
+  const { user } = useSession();
   const progress = useMemo(() => loadProgress(), []);
   const [openLevel, setOpenLevel] = useState(1);
 
@@ -32,9 +35,16 @@ export function Learn() {
         </div>
       </header>
 
+      {!user?.member && (
+        <p className="learn-note learn-upsell">
+          You’re on a free account: <strong>Lesson 1</strong> is yours to watch.{" "}
+          <Link to="/checkout?plan=pro">Buy a plan</Link> to unlock every video
+          {saleActive() ? ` — New Year prices save up to 30% until ${SALE_ENDS_LABEL}.` : "."}
+        </p>
+      )}
+
       <p className="learn-note">
-        Levels unlock as you complete lessons. Only <strong>L001</strong> has a finished video so
-        far — later videos come from Sargis. You can still preview quizzes on early lessons.
+        Levels unlock as you complete lessons. You can preview quizzes on early lessons.
       </p>
 
       <div className="learn-levels">

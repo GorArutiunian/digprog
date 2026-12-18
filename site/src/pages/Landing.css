@@ -3,8 +3,8 @@
   overflow-x: hidden;
 }
 
-/* DigProg waitlist identity (blue/orange) */
-.digprog-waitlist {
+/* DigProg identity (blue/orange) */
+.digprog-home {
   --dp-blue: #102a56;
   --dp-blue-deep: #102a56;
   --dp-orange: #ff8a3d;
@@ -19,13 +19,13 @@
   color: var(--dp-text);
 }
 
-.digprog-waitlist .hero {
+.digprog-home .hero {
   align-items: stretch;
   padding: 2rem 0 3rem;
   min-height: calc(100vh - 4.5rem);
 }
 
-.digprog-waitlist .hero-stage {
+.digprog-home .hero-stage {
   position: relative;
   z-index: 2;
   display: grid;
@@ -36,19 +36,19 @@
   min-height: calc(100vh - 7rem);
 }
 
-.digprog-waitlist .hero-copy {
+.digprog-home .hero-copy {
   max-width: none;
   padding-bottom: 0;
 }
 
-.digprog-waitlist .hero-brand-row {
+.digprog-home .hero-brand-row {
   display: flex;
   align-items: center;
   gap: 0.85rem;
   margin-bottom: 0.75rem;
 }
 
-.digprog-waitlist .brand-hero {
+.digprog-home .brand-hero {
   color: var(--dp-blue);
   font-size: clamp(2.6rem, 5vw, 4.4rem);
   font-weight: 800;
@@ -57,34 +57,34 @@
   line-height: 1;
 }
 
-.digprog-waitlist .hero-title {
+.digprog-home .hero-title {
   max-width: 18ch;
   font-size: clamp(1.85rem, 3.6vw, 3.1rem);
   color: var(--dp-text);
   line-height: 1.08;
 }
 
-.digprog-waitlist .hero-sub {
+.digprog-home .hero-sub {
   max-width: 40rem;
   font-size: 1.12rem;
 }
 
-.digprog-waitlist .hero-sub strong {
+.digprog-home .hero-sub strong {
   color: var(--dp-orange-dark);
 }
 
-.digprog-waitlist .hero-contact {
+.digprog-home .hero-contact {
   margin: 1.25rem 0 0;
   color: var(--dp-muted);
   font-size: 0.95rem;
 }
 
-.digprog-waitlist .hero-contact a {
+.digprog-home .hero-contact a {
   color: var(--dp-blue);
   font-weight: 700;
 }
 
-.digprog-waitlist .hero-bleed .hero-grid {
+.digprog-home .hero-bleed .hero-grid {
   position: absolute;
   inset: 0;
   opacity: 0.22;
@@ -94,7 +94,7 @@
   background-size: 64px 64px;
 }
 
-.digprog-waitlist .hero-wash {
+.digprog-home .hero-wash {
   position: absolute;
   inset: 0;
   background:
@@ -102,7 +102,7 @@
     radial-gradient(ellipse 45% 45% at 88% 55%, rgba(255, 138, 61, 0.14), transparent 62%);
 }
 
-.waitlist-card {
+.offer-card {
   margin-top: 0;
   width: 100%;
   max-width: none;
@@ -113,26 +113,26 @@
   box-shadow: 0 22px 60px rgba(16, 42, 86, 0.12);
 }
 
-.digprog-waitlist .shell {
+.digprog-home .shell {
   width: min(1520px, calc(100% - 3rem));
 }
 
-.digprog-waitlist .section {
+.digprog-home .section {
   padding: 4.5rem 0;
 }
 
-.digprog-waitlist .band {
+.digprog-home .band {
   background: rgba(255, 255, 255, 0.55);
   border-block: 1px solid rgba(19, 35, 61, 0.06);
 }
 
-.digprog-waitlist .wide-split {
+.digprog-home .wide-split {
   grid-template-columns: 1.1fr 0.9fr;
   gap: clamp(1.5rem, 4vw, 3.5rem);
   align-items: stretch;
 }
 
-.digprog-waitlist .section-head {
+.digprog-home .section-head {
   display: flex;
   justify-content: space-between;
   gap: 2rem;
@@ -140,33 +140,33 @@
   margin-bottom: 1.75rem;
 }
 
-.digprog-waitlist .section-lead.tight {
+.digprog-home .section-lead.tight {
   margin: 0;
   max-width: 28rem;
 }
 
-.digprog-waitlist .curriculum-grid {
+.digprog-home .curriculum-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
-.digprog-waitlist .pricing-wide {
+.digprog-home .pricing-wide {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.digprog-waitlist .faq-wide .faq-list {
+.digprog-home .faq-wide .faq-list {
   max-width: none;
 }
 
-.digprog-waitlist .teaser-wide {
+.digprog-home .teaser-wide {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 1.5rem;
 }
 
-.digprog-waitlist .footer-wide {
+.digprog-home .footer-wide {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -174,168 +174,148 @@
   flex-wrap: wrap;
 }
 
-.digprog-waitlist .footer-brand {
+.digprog-home .footer-brand {
   display: inline-flex;
   align-items: center;
   gap: 0.65rem;
 }
 
-.digprog-waitlist .footer-links {
+.digprog-home .footer-links {
   display: flex;
   gap: 1.25rem;
   flex-wrap: wrap;
   font-weight: 650;
 }
 
-.digprog-waitlist .footer-links a {
+.digprog-home .footer-links a {
   color: var(--dp-blue);
 }
 
-.muted-tight {
-  margin-top: 0.75rem !important;
-}
-
 @media (max-width: 980px) {
-  .digprog-waitlist .hero-stage {
+  .digprog-home .hero-stage {
     grid-template-columns: 1fr;
     min-height: auto;
     padding: 1rem 0 2rem;
   }
 
-  .digprog-waitlist .hero-title {
+  .digprog-home .hero-title {
     max-width: none;
   }
 
-  .digprog-waitlist .section-head,
-  .digprog-waitlist .teaser-wide,
-  .digprog-waitlist .wide-split {
+  .digprog-home .section-head,
+  .digprog-home .teaser-wide,
+  .digprog-home .wide-split {
     flex-direction: column;
     align-items: flex-start;
     grid-template-columns: 1fr;
   }
 
-  .digprog-waitlist .curriculum-grid,
-  .digprog-waitlist .pricing-wide {
+  .digprog-home .curriculum-grid,
+  .digprog-home .pricing-wide {
     grid-template-columns: 1fr;
   }
 }
 
-.waitlist-form h2,
-.waitlist-success h2 {
-  margin: 0.2rem 0 0.45rem;
+.offer-card h2 {
+  margin: 0.2rem 0 0.9rem;
   font-size: 1.35rem;
 }
 
-.waitlist-form .form-lead,
-.waitlist-success p {
-  margin: 0 0 0.9rem;
-  color: var(--dp-muted);
-  line-height: 1.45;
+.offer-plans {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
 }
 
-.waitlist-form label {
-  display: grid;
-  gap: 0.3rem;
-  margin-bottom: 0.75rem;
-  font-size: 0.88rem;
-  font-weight: 650;
+.offer-plans a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid rgba(19, 35, 61, 0.12);
+  border-radius: 10px;
+  font-weight: 700;
   color: var(--dp-text);
 }
 
-.waitlist-form .optional {
-  font-weight: 500;
+.offer-plans a:hover {
+  border-color: rgba(36, 87, 230, 0.45);
+}
+
+.offer-price s,
+.price-regular {
   color: var(--dp-muted);
+  font-weight: 500;
 }
 
-.waitlist-form input,
-.waitlist-form select {
-  border: 1px solid rgba(19, 35, 61, 0.16);
-  border-radius: 10px;
-  padding: 0.7rem 0.8rem;
-  font: inherit;
-  background: #fafbfd;
+.offer-price strong {
+  font-size: 1.1rem;
 }
 
-.btn-waitlist {
+.btn-offer {
   width: 100%;
-  margin-top: 0.25rem;
+  justify-content: center;
   background: var(--dp-orange);
   color: var(--dp-text);
-  border: 0;
   border-radius: 10px;
-  padding: 0.85rem 1rem;
-  font-weight: 750;
-  cursor: pointer;
   min-height: 48px;
+  font-weight: 750;
 }
 
-.btn-waitlist:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.waitlist-perks {
-  margin: 0.9rem 0 0;
-  padding-left: 1.1rem;
-  color: var(--dp-muted);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.form-error {
-  color: #b91c1c;
-  font-weight: 650;
-  margin: 0.6rem 0 0;
+.btn-offer:hover {
+  background: #ff9b57;
 }
 
 .eyebrow.orange {
   color: var(--dp-orange-dark);
 }
 
-.discount-pill {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  background: #fff4ec;
-  border: 2px solid var(--dp-orange);
-  border-radius: 12px;
-  padding: 0.85rem 1rem;
-  margin: 0.75rem 0;
-}
-
-.discount-pill span {
-  font-weight: 800;
-  color: var(--dp-orange-dark);
-}
-
-.discount-pill code {
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--dp-text);
-}
-
-.fine-print {
+.offer-card .fine-print {
+  margin: 0.75rem 0 0;
   font-size: 0.85rem;
+  color: var(--dp-muted);
 }
 
-.price-waitlist {
+.offer-card .fine-print a {
+  color: var(--dp-blue);
+  font-weight: 700;
+}
+
+.price .price-regular {
+  margin-left: 0.5rem;
+  font-size: 0.55em;
+  text-decoration: line-through;
+}
+
+.price-save {
   margin: -0.35rem 0 0.75rem;
   color: var(--dp-orange-dark);
   font-size: 0.95rem;
+  font-weight: 650;
 }
 
-.digprog-waitlist .solution-panel {
+.price-card.featured .price-save {
+  color: #ffb27d;
+}
+
+.price-card.featured .price-regular {
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.digprog-home .solution-panel {
   border-color: rgba(36, 87, 230, 0.2);
 }
 
-.digprog-waitlist .btn-primary,
-.digprog-waitlist .nav-login {
+.digprog-home .btn-primary,
+.digprog-home .nav-login {
   background: var(--dp-blue);
 }
 
-.digprog-waitlist .curriculum-item.open,
-.digprog-waitlist .faq-item.open {
+.digprog-home .curriculum-item.open,
+.digprog-home .faq-item.open {
   border-color: rgba(36, 87, 230, 0.35);
 }
 

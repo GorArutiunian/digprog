@@ -6,14 +6,6 @@ export function sendJson(res, status, body, headers = {}) {
   res.end(JSON.stringify(body));
 }
 
-export function redirect(res, location, headers = {}) {
-  res.statusCode = 302;
-  res.setHeader("Location", location);
-  res.setHeader("Cache-Control", "no-store");
-  for (const [key, value] of Object.entries(headers)) res.setHeader(key, value);
-  res.end();
-}
-
 export function readBody(req) {
   const raw = req.body;
   if (raw == null) return {};
@@ -36,6 +28,7 @@ export function queryParam(req, name) {
 export function siteOrigin(req) {
   if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/+$/, "");
   const host = req.headers?.["x-forwarded-host"] || req.headers?.host || "localhost:3000";
-  const proto = req.headers?.["x-forwarded-proto"] || (String(host).startsWith("localhost") ? "http" : "https");
+  const local = /^(localhost|127\.0\.0\.1)(:|$)/.test(String(host));
+  const proto = req.headers?.["x-forwarded-proto"] || (local ? "http" : "https");
   return `${proto}://${host}`;
 }

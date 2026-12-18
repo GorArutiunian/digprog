@@ -1,0 +1,37 @@
+.lesson-locked {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 30rem;
+  padding: 1.4rem;
+  border-radius: 14px;
+  background: rgba(36, 87, 230, 0.1);
+  border: 1px solid rgba(126, 166, 255, 0.35);
+  color: #f7faff;
+}
+
+.lesson-locked h2 {
+  margin: 0;
+}
+
+.lesson-locked p {
+  margin: 0;
+  color: rgba(247, 250, 255, 0.72);
+  line-height: 1.5;
+}
+
+.lesson-locked-cta {
+  justify-self: start;
+  padding: 0.75rem 1.2rem;
+  border-radius: 10px;
+  background: #ff8a3d;
+  color: #1a0f05;
+  font-weight: 700;
+}
+
+.lesson-locked .lesson-locked-help {
+  font-size: 0.88rem;
+}
+
+.lesson-locked a:not(.lesson-locked-cta) {
+  color: #7ea6ff;
+}

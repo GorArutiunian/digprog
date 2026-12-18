@@ -1,11 +1,14 @@
+import { accounts } from "./_lib/accounts.js";
 import { createAuthHandler } from "./_lib/authHandler.js";
-import { sendLoginEmail } from "./_lib/loginEmail.js";
-import { isActiveMember } from "./_lib/members.js";
+import { hashPassword, verifyPassword } from "./_lib/passwords.js";
+import { sendResetEmail } from "./_lib/resetEmail.js";
 import { requireSecret } from "./_lib/session.js";
 
 export default createAuthHandler({
   secret: requireSecret,
-  isMember: isActiveMember,
-  sendLoginEmail,
+  accounts,
+  hashPassword,
+  verifyPassword,
+  sendResetEmail,
   now: () => Date.now(),
 });

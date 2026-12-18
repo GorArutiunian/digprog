@@ -1,17 +1,20 @@
+/** One-time prices in whole US dollars. salePrice applies during the New Year sale (see lib/pricing). */
 export const plans = [
   {
-    id: "simple",
-    name: "Simple",
-    price: "$49",
-    blurb: "Start watching. Limited access for beginners testing the waters.",
+    id: "basic",
+    name: "Basic",
+    price: 69,
+    salePrice: 49,
+    blurb: "Start watching. The course videos for beginners testing the waters.",
     features: ["Course videos only", "Starter study notes", "Community read-only"],
-    cta: "Start Simple",
+    cta: "Start Basic",
     featured: false,
   },
   {
-    id: "medium",
-    name: "Medium",
-    price: "$149",
+    id: "pro",
+    name: "Pro",
+    price: 149,
+    salePrice: 104,
     blurb: "The full self-serve path — videos, roadmap, quizzes, and the PDF guide.",
     features: [
       "All ~100 short videos",
@@ -19,24 +22,28 @@ export const plans = [
       "Short quizzes after modules",
       "Full PDF study guide",
     ],
-    cta: "Get Medium",
+    cta: "Get Pro",
     featured: true,
   },
   {
-    id: "pro",
-    name: "Pro",
-    price: "$299",
-    blurb: "Medium plus onboarding that turns your idea into daily assigned tasks.",
+    id: "pro-plus",
+    name: "Pro Plus",
+    price: 379,
+    salePrice: 265,
+    blurb: "Pro plus onboarding that turns your idea into daily assigned tasks.",
     features: [
-      "Everything in Medium",
+      "Everything in Pro",
       "Business interest onboarding",
       "Daily assigned launch tasks",
       "Interactive help toward real launch",
     ],
-    cta: "Go Pro",
+    cta: "Go Pro Plus",
     featured: false,
   },
 ] as const;
+
+export type Plan = (typeof plans)[number];
+export type PlanId = Plan["id"];
 
 export const curriculum = [
   {
@@ -104,16 +111,12 @@ export const faqs = [
     a: "Zorik is the silent on-screen hero. The author narrates while Zorik acts out the moves.",
   },
   {
-    q: "What’s the difference between Medium and Pro?",
-    a: "Medium is full self-serve content. Pro adds onboarding that turns your business interest into daily assigned tasks after you progress.",
+    q: "What’s the difference between Pro and Pro Plus?",
+    a: "Pro is the full self-serve course. Pro Plus adds onboarding that turns your business interest into daily assigned tasks as you progress.",
   },
   {
     q: "Do you guarantee results?",
-    a: "We guarantee clarity of path and refundable first 14 days on Medium/Pro if the method isn’t a fit — mock policy for this prototype.",
-  },
-  {
-    q: "Is payment real in this prototype?",
-    a: "No. Checkout and membership are visual mocks with fake data only.",
+    a: "No course can promise income. We do promise a clear path, and if DigProg isn’t a fit you can ask for a full refund within 14 days of purchase.",
   },
 ] as const;
 

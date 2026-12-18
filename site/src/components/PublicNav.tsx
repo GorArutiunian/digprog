@@ -1,8 +1,10 @@
 import { Link } from "react-router-dom";
+import { useSession } from "../lib/session";
 import { DigProgMark } from "./DigProgMark";
 import "./PublicNav.css";
 
 export function PublicNav() {
+  const { user } = useSession();
   return (
     <header className="public-nav digprog-nav">
       <div className="shell public-nav-inner">
@@ -13,11 +15,20 @@ export function PublicNav() {
         <nav className="public-links" aria-label="Primary">
           <a href="/#curriculum">Curriculum</a>
           <a href="/#pricing">Pricing</a>
-          <Link to="/app/learn">Course</Link>
-          <a href="mailto:hello@digprog.app">hello@digprog.app</a>
-          <a href="/#join" className="btn btn-primary nav-login">
-            Join waitlist
-          </a>
+          {user ? (
+            <Link to="/app/learn" className="btn btn-primary nav-login">
+              My course
+            </Link>
+          ) : (
+            <>
+              <Link to="/signin" className="nav-signin">
+                Sign in
+              </Link>
+              <Link to="/signup" className="btn btn-primary nav-login">
+                Create account
+              </Link>
+            </>
+          )}
         </nav>
       </div>
     </header>

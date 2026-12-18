@@ -1,5 +1,5 @@
 import { queryParam, sendJson } from "./http.js";
-import { sessionEmail } from "./session.js";
+import { currentUser } from "./session.js";
 
 export const LESSON_ID_RE = /^L\d{3}$/;
 
@@ -11,7 +11,7 @@ export const mediaKeys = (id) => ({
 
 /**
  * GET /api/lesson-media?id=L001
- * Only a signed-in, active member gets links. Links expire, so a copied link stops working.
+ * Only a signed-in account with a purchase (or free access) gets links. Links expire, so a copied link stops working.
  */
 export function createMediaHandler(deps) {
   return async function handler(req, res) {
@@ -20,9 +20,9 @@ export function createMediaHandler(deps) {
       const id = String(queryParam(req, "id") || "");
       if (!LESSON_ID_RE.test(id)) return sendJson(res, 400, { error: "Invalid lesson id." });
 
-      const email = sessionEmail(req, deps.secret(), deps.now ? deps.now() : Date.now());
-      if (!email) return sendJson(res, 401, { error: "sign_in_required" });
-      if (!(await deps.isMember(email))) return sendJson(res, 403, { error: "not_a_member" });
+      const user = await currentUser(req, { secret: deps.secret(), accounts: deps.accounts, now: deps.now() });
+      if (!user) return sendJson(res, 401, { error: "sign_in_required" });
+      if (!(await deps.accounts.entitlement(user.email)).member) return sendJson(res, 403, { error: "not_a_member" });
 
       const keys = mediaKeys(id);
       const [video, poster, captions] = await Promise.all([

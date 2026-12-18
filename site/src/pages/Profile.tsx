@@ -1,6 +1,11 @@
+import { Link } from "react-router-dom";
+import { planName } from "../lib/pricing";
+import { useSession } from "../lib/session";
 import "./Profile.css";
 
 export function Profile() {
+  const { user } = useSession();
+  const plan = planName(user?.plan);
   return (
     <div className="profile member-grid">
       <section className="panel">
@@ -43,22 +48,30 @@ export function Profile() {
         <h2>Account & billing</h2>
         <div className="billing-row">
           <div>
-            <strong>Plan</strong>
-            <p className="muted">Pro · sample · renews never (mock)</p>
+            <strong>Email</strong>
+            <p className="muted">{user?.email}</p>
           </div>
-          <button type="button" className="btn btn-ghost-light">
-            Manage · fake
-          </button>
+          <Link to="/forgot-password" className="btn btn-ghost-light">
+            Change password
+          </Link>
         </div>
         <div className="billing-row">
           <div>
-            <strong>Payment method</strong>
-            <p className="muted">Visa ·••• 4242</p>
+            <strong>Plan</strong>
+            <p className="muted">
+              {plan ? `${plan} · one-time purchase, no renewals` : "No plan yet — Lesson 1 is free"}
+            </p>
           </div>
-          <button type="button" className="btn btn-ghost-light">
-            Update · fake
-          </button>
+          {user?.plan !== "pro-plus" && (
+            <Link to={`/checkout?plan=${plan ? "pro-plus" : "pro"}`} className="btn btn-ghost-light">
+              {plan ? "Upgrade" : "See plans"}
+            </Link>
+          )}
         </div>
+        <p className="muted">
+          Receipts and refunds come from Paddle, our payment provider. Questions:{" "}
+          <a href="mailto:support@digprog.com">support@digprog.com</a>
+        </p>
       </section>
     </div>
   );

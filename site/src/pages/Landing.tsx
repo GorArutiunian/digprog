@@ -1,75 +1,49 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { PublicNav } from "../components/PublicNav";
+import { SiteFooter } from "../components/SiteFooter";
 import { DigProgMark } from "../components/DigProgMark";
 import { curriculum, faqs, plans } from "../data";
+import { SALE_ENDS_LABEL, formatUsd, planPricing, saleActive } from "../lib/pricing";
+import { useSession } from "../lib/session";
 import "./Landing.css";
 
-type WaitlistState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | {
-      status: "success";
-      discountCode: string;
-      discountPercent: number;
-      alreadyJoined: boolean;
-      message: string;
-      emailSent: boolean;
-    }
-  | { status: "error"; message: string };
-
-const CONTACT = "hello@digprog.app";
+const CONTACT = "support@digprog.com";
 
 export function Landing() {
+  const { user } = useSession();
   const [openModule, setOpenModule] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [interest, setInterest] = useState("start-business");
-  const [waitlist, setWaitlist] = useState<WaitlistState>({ status: "idle" });
+  const sale = saleActive();
 
-  async function onJoin(e: FormEvent) {
-    e.preventDefault();
-    setWaitlist({ status: "loading" });
-    try {
-      const res = await fetch("/api/waitlist", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, name, interest }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setWaitlist({ status: "error", message: data.error || "Something went wrong." });
-        return;
-      }
-      setWaitlist({
-        status: "success",
-        discountCode: data.discountCode,
-        discountPercent: data.discountPercent ?? 30,
-        alreadyJoined: !!data.alreadyJoined,
-        message: data.message,
-        emailSent: !!data.emailSent,
-      });
-    } catch {
-      setWaitlist({
-        status: "error",
-        message: "Network error. Check your connection and try again.",
-      });
-    }
-  }
+  const checkoutLink = (planId: string) => `/checkout?plan=${planId}`;
+  const freeLessonLink = user ? "/app/learn/L001" : `/signup?next=${encodeURIComponent("/app/learn/L001")}`;
 
-  const mailtoCode =
-    waitlist.status === "success"
-      ? `mailto:${email}?subject=${encodeURIComponent("My DigProg early-bird code")}&body=${encodeURIComponent(
-          `DigProg waitlist code: ${waitlist.discountCode}\nDiscount: ${waitlist.discountPercent}% off at launch\n\nKeep this email — you'll need the code when DigProg opens.\n`,
-        )}`
-      : "#";
+  const questions = [
+    ...(sale
+      ? [
+          {
+            q: "How long does the New Year price last?",
+            a: `Until the end of ${SALE_ENDS_LABEL} (US Eastern time). Buy before then and the discounted price is what you pay — once.`,
+          },
+        ]
+      : []),
+    {
+      q: "Why do I need an account?",
+      a: "Your purchase is saved to your account, so you can sign in on any device and never need a code or receipt to get in. Creating one is free, and Lesson 1 is included.",
+    },
+    {
+      q: "How does payment work?",
+      a: "Checkout is run by Paddle, our reseller and Merchant of Record. Pay by card or the other methods shown; sales tax or VAT is added where your country requires it. One-time payment, no subscription.",
+    },
+    ...faqs,
+  ];
 
   return (
-    <div className="landing digprog-waitlist">
+    <div className="landing digprog-home">
       <PublicNav />
 
-      <section className="hero" id="waitlist">
+      <section className="hero">
         <div className="hero-bleed" aria-hidden>
           <div className="hero-grid" />
           <div className="hero-wash" />
@@ -85,8 +59,13 @@ export function Landing() {
               Learn to start a real business — without the 40-hour water.
             </h1>
             <p className="hero-sub">
-              ~100 short lessons, a field guide, and quizzes that make you practice. Join the
-              waitlist and lock a <strong>30% early-bird discount</strong> when DigProg opens.
+              ~100 short lessons, a field guide, and quizzes that make you practice.
+              {sale && (
+                <>
+                  {" "}
+                  New Year sale: <strong>save up to 30%</strong> until {SALE_ENDS_LABEL}.
+                </>
+              )}
             </p>
             <ul className="hero-includes">
               <li>Customer → offer → delivery framework</li>
@@ -94,91 +73,38 @@ export function Landing() {
               <li>Personal worksheets attached</li>
             </ul>
             <p className="hero-contact">
-              Questions?{" "}
-              <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
+              Questions? <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
             </p>
           </div>
 
-          <div className="waitlist-card" id="join">
-            {waitlist.status === "success" ? (
-              <div className="waitlist-success" role="status">
-                <p className="eyebrow orange">You're in</p>
-                <h2>{waitlist.alreadyJoined ? "Welcome back" : "Spot saved"}</h2>
-                <p>{waitlist.message}</p>
-                <div className="discount-pill">
-                  <span>{waitlist.discountPercent}% off</span>
-                  <code>{waitlist.discountCode}</code>
-                </div>
-                {waitlist.emailSent ? (
-                  <p className="fine-print">
-                    Confirmation sent to <strong>{email}</strong> with your code.
-                  </p>
-                ) : (
-                  <p className="fine-print">
-                    Save this code. We also prepared an email you can send yourself:
-                  </p>
-                )}
-                <a className="btn btn-waitlist" href={mailtoCode}>
-                  Email me my code
-                </a>
-                <p className="fine-print muted-tight">
-                  Or write us at <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
-                </p>
-              </div>
-            ) : (
-              <form className="waitlist-form" onSubmit={onJoin}>
-                <p className="eyebrow">Early access waitlist</p>
-                <h2>Get 30% off at launch</h2>
-                <p className="form-lead">
-                  Enter your email. You get a personal discount code — no charge today.
-                </p>
-                <label>
-                  Name <span className="optional">(optional)</span>
-                  <input
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Alex"
-                    autoComplete="name"
-                  />
-                </label>
-                <label>
-                  Email
-                  <input
-                    type="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@email.com"
-                    autoComplete="email"
-                  />
-                </label>
-                <label>
-                  I'm mostly here to
-                  <select value={interest} onChange={(e) => setInterest(e.target.value)}>
-                    <option value="start-business">Start a first business</option>
-                    <option value="side-income">Build side income</option>
-                    <option value="sell-skills">Sell a skill I already have</option>
-                    <option value="team">Build with a small team</option>
-                  </select>
-                </label>
-                <button
-                  type="submit"
-                  className="btn btn-waitlist"
-                  disabled={waitlist.status === "loading"}
-                >
-                  {waitlist.status === "loading" ? "Saving…" : "Join waitlist"}
-                </button>
-                {waitlist.status === "error" && (
-                  <p className="form-error" role="alert">
-                    {waitlist.message}
-                  </p>
-                )}
-                <ul className="waitlist-perks">
-                  <li>30% early-bird code (waitlist only)</li>
-                  <li>First access when enrollment opens</li>
-                  <li>Demo lesson available now</li>
-                </ul>
-              </form>
+          <div className="offer-card">
+            <p className="eyebrow orange">{sale ? `New Year sale · ends ${SALE_ENDS_LABEL}` : "Enroll today"}</p>
+            <h2>{sale ? "Save up to 30% on DigProg" : "Start learning today"}</h2>
+            <ul className="offer-plans">
+              {plans.map((plan) => {
+                const p = planPricing(plan);
+                return (
+                  <li key={plan.id}>
+                    <Link to={checkoutLink(plan.id)}>
+                      <span>{plan.name}</span>
+                      <span className="offer-price">
+                        {p.sale && <s>{formatUsd(p.regular)}</s>} <strong>{formatUsd(p.today)}</strong>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <Link className="btn btn-offer" to={user ? checkoutLink("pro") : `/signup?next=${encodeURIComponent(checkoutLink("pro"))}`}>
+              {user ? "Choose your plan" : "Create your free account"}
+            </Link>
+            <p className="fine-print">
+              Lesson 1 is free with an account. One-time payment, 14-day refund.
+            </p>
+            {!user && (
+              <p className="fine-print">
+                Already have an account? <Link to="/signin">Sign in</Link>
+              </p>
             )}
           </div>
         </div>
@@ -197,10 +123,7 @@ export function Landing() {
           <div className="solution-panel">
             <p className="eyebrow">Solution</p>
             <h3>Short videos. Real practice. A launch loop.</h3>
-            <p>
-              Watch ~3 minutes, quiz yourself, ship one tiny move. Waitlist members keep the
-              early-bird price when enrollment opens.
-            </p>
+            <p>Watch ~3 minutes, quiz yourself, ship one tiny move. Lesson 1 is free with an account.</p>
           </div>
         </div>
       </section>
@@ -251,36 +174,43 @@ export function Landing() {
         <div className="shell">
           <div className="section-head">
             <div>
-              <p className="eyebrow">Pricing at launch</p>
-              <h2 className="section-title">Waitlist = 30% off</h2>
+              <p className="eyebrow">{sale ? `New Year sale · ends ${SALE_ENDS_LABEL}` : "Pricing"}</p>
+              <h2 className="section-title">{sale ? "Save up to 30% this New Year" : "One payment. No subscription."}</h2>
             </div>
             <p className="section-lead tight">
-              Your personal code (example: EARLY-A1B2C3) applies at checkout when DigProg opens.
+              {sale
+                ? `New Year prices end ${SALE_ENDS_LABEL}. Pay once — no subscription — with a 14-day refund.`
+                : "Pay once — no subscription — with a 14-day refund."}
             </p>
           </div>
           <div className="pricing-grid pricing-wide">
-            {plans.map((plan) => (
-              <article key={plan.id} className={`price-card ${plan.featured ? "featured" : ""}`}>
-                {plan.featured && <span className="popular">Most chosen</span>}
-                <h3>{plan.name}</h3>
-                <p className="price">{plan.price}</p>
-                <p className="price-waitlist">
-                  Waitlist:{" "}
-                  <strong>
-                    {plan.id === "simple" ? "$34" : plan.id === "medium" ? "$104" : "$209"}
-                  </strong>
-                </p>
-                <p className="price-blurb">{plan.blurb}</p>
-                <ul>
-                  {plan.features.map((f) => (
-                    <li key={f}>{f}</li>
-                  ))}
-                </ul>
-                <a href="#join" className="btn btn-primary">
-                  Save my 30%
-                </a>
-              </article>
-            ))}
+            {plans.map((plan) => {
+              const p = planPricing(plan);
+              return (
+                <article key={plan.id} className={`price-card ${plan.featured ? "featured" : ""}`}>
+                  {plan.featured && <span className="popular">Most chosen</span>}
+                  <h3>{plan.name}</h3>
+                  <p className="price">
+                    {formatUsd(p.today)}
+                    {p.sale && <s className="price-regular">{formatUsd(p.regular)}</s>}
+                  </p>
+                  {p.sale && (
+                    <p className="price-save">
+                      New Year price · save {formatUsd(p.saved)} ({p.savedPercent}%)
+                    </p>
+                  )}
+                  <p className="price-blurb">{plan.blurb}</p>
+                  <ul>
+                    {plan.features.map((f) => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                  <Link to={checkoutLink(plan.id)} className="btn btn-primary">
+                    {plan.cta}
+                  </Link>
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -294,21 +224,7 @@ export function Landing() {
             </div>
           </div>
           <div className="faq-list">
-            {[
-              {
-                q: "What do I get by joining the waitlist?",
-                a: "A saved email, a unique 30% early-bird code, and first access when DigProg opens. No charge today.",
-              },
-              {
-                q: "Will you email me?",
-                a: `Yes — confirmation when email sending is configured, plus launch instructions. You can always reach us at ${CONTACT}.`,
-              },
-              {
-                q: "Is DigProg live now?",
-                a: "Lesson 01 and the classroom demo are available for preview. Full enrollment opens after the waitlist phase.",
-              },
-              ...faqs,
-            ].map((item, index) => {
+            {questions.map((item, index) => {
               const open = openFaq === index;
               return (
                 <button
@@ -331,29 +247,16 @@ export function Landing() {
         <div className="shell teaser teaser-wide">
           <div>
             <p className="eyebrow">Preview</p>
-            <h2 className="section-title">Try Lesson 01 in the demo classroom.</h2>
+            <h2 className="section-title">Try Lesson 01 free.</h2>
           </div>
           <div className="teaser-row">
-            <Link to="/app/learn">Open course · levels & lessons</Link>
-            <a href="#join">Join waitlist for 30% off</a>
+            <Link to={freeLessonLink}>Watch Lesson 01</Link>
+            <a href="#pricing">{sale ? "See New Year prices" : "See pricing"}</a>
           </div>
         </div>
       </section>
 
-      <footer className="site-footer digprog-footer">
-        <div className="shell footer-wide">
-          <div className="footer-brand">
-            <DigProgMark size={28} />
-            <strong className="brand-name">DigProg</strong>
-          </div>
-          <p>Waitlist signups stored securely. No fake enrollments.</p>
-          <div className="footer-links">
-            <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
-            <a href="#join">Join waitlist</a>
-            <Link to="/app/classroom">Lesson demo</Link>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

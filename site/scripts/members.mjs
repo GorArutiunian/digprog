@@ -1,5 +1,7 @@
-// Manage who can watch the course videos.
+// Database setup, accounts overview, and free access (comps) to the course videos.
+// Buyers get access automatically through Paddle; "add" is only for giving access for free.
 //   node --env-file=.env.local scripts/members.mjs migrate
+//   node --env-file=.env.local scripts/members.mjs accounts
 //   node --env-file=.env.local scripts/members.mjs list
 //   node --env-file=.env.local scripts/members.mjs add student@example.com "Student Name" [--days 365]
 //   node --env-file=.env.local scripts/members.mjs revoke student@example.com
@@ -7,7 +9,7 @@ import { neon } from "@neondatabase/serverless";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { normalizeDatabaseUrl } from "../api/_lib/members.js";
+import { normalizeDatabaseUrl } from "../api/_lib/accounts.js";
 import { normalizeEmail } from "../api/_lib/session.js";
 
 const [command, ...rest] = process.argv.slice(2);
@@ -22,9 +24,24 @@ if (!process.env.DATABASE_URL) {
 const sql = neon(normalizeDatabaseUrl(process.env.DATABASE_URL));
 
 if (command === "migrate") {
-  const file = resolve(fileURLToPath(import.meta.url), "../../db/002_members.sql");
-  await sql.query(readFileSync(file, "utf8"));
-  console.log("members table is ready");
+  for (const name of ["002_members.sql", "003_accounts.sql"]) {
+    const text = readFileSync(resolve(fileURLToPath(import.meta.url), `../../db/${name}`), "utf8");
+    for (const statement of text.split(";").map((s) => s.replace(/^\s*--.*$/gm, "").trim()).filter(Boolean)) {
+      await sql.query(statement);
+    }
+  }
+  console.log("members, users, purchases, and auth_attempts tables are ready");
+} else if (command === "accounts") {
+  const rows = await sql`
+    SELECT u.email, u.name, u.created_at,
+           string_agg(p.plan || ' ' || p.status, ', ' ORDER BY p.created_at) AS purchases
+    FROM users u LEFT JOIN purchases p ON p.user_id = u.id
+    GROUP BY u.id ORDER BY u.created_at
+  `;
+  if (!rows.length) console.log("no accounts yet");
+  for (const r of rows) {
+    console.log(`${new Date(r.created_at).toISOString().slice(0, 10)}  ${r.email}${r.name ? `  (${r.name})` : ""}  ${r.purchases || "no purchase"}`);
+  }
 } else if (command === "list") {
   const rows = await sql`SELECT email, name, status, expires_at FROM members ORDER BY created_at`;
   if (!rows.length) console.log("no members yet");
@@ -58,6 +75,6 @@ if (command === "migrate") {
   const rows = await sql`UPDATE members SET status = 'revoked' WHERE email = ${email} RETURNING email`;
   console.log(rows.length ? `revoked ${email}` : `${email} was not a member`);
 } else {
-  console.error("Commands: migrate | list | add <email> [name] [--days N] | revoke <email>");
+  console.error("Commands: migrate | accounts | list | add <email> [name] [--days N] | revoke <email>");
   process.exit(1);
 }

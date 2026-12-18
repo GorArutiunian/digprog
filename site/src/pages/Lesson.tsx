@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { MemberSignIn } from "../components/MemberSignIn";
+import { LessonLocked } from "../components/LessonLocked";
 import { findLesson } from "../data/catalog";
 import { fetchLessonMedia } from "../lib/access";
 import type { MediaResult } from "../lib/access";
@@ -198,7 +198,7 @@ export function Lesson() {
                 </button>
               </div>
             ) : signed.result.status === "ok" ? null : (
-              <MemberSignIn reason={signed.result.status} />
+              <LessonLocked reason={signed.result.status} />
             )
           ) : (
             <div className="lesson-pending">

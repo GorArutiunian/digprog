@@ -1,13 +1,17 @@
 # DigProg site
 
-## Gated course videos
+## Accounts, payments, and gated course videos
 
-Videos are not in git. They live in a private Cloudflare R2 bucket and are only reachable through
-short-lived signed links that `/api/lesson-media` hands to signed-in members.
-
-- Members: `members` table in Neon (`db/002_members.sql`). Manage with `scripts/members.mjs`.
-- Sign-in: emailed one-click link (`/api/auth`), 15 minutes, then a 30-day cookie. No passwords.
-- Env vars: see `.env.example` (`SESSION_SECRET`, `SITE_URL`, `R2_*`, `DATABASE_URL`, `RESEND_*`).
+- Accounts: email + password (`/api/auth`), scrypt-hashed, 30-day session cookie, forgot/reset by email
+  (Resend, 30-minute single-use link). `/app/*`, `/checkout`, `/welcome` require sign-in.
+- Payments: Paddle overlay checkout, opened only for a signed-in account with `customData.user_id`.
+  `/api/paddle-webhook` records `transaction.completed` in `purchases` and removes access on an approved
+  full refund. Each plan has a regular and a New Year Paddle price; the site switches to regular prices
+  after `SALE_ENDS_AT` in `src/lib/pricing.ts`. Archive the New Year prices in Paddle once the sale ends.
+- Videos are not in git. They live in a private Cloudflare R2 bucket and are only reachable through
+  short-lived signed links that `/api/lesson-media` hands to accounts with a purchase.
+- Free access without paying: `members` table, managed with `scripts/members.mjs` (counts as Pro).
+- Env vars: see `.env.example`.
 - Offline tests: `node scripts/test-gate.mjs`
 
 ```bash
@@ -17,6 +21,7 @@ node --env-file=.env.local scripts/publish-lessons.mjs --src ../course/output --
 node --env-file=.env.local scripts/publish-lessons.mjs --src ../course/output   # uploads, switches lessons on
 
 # day to day
+node --env-file=.env.local scripts/members.mjs accounts      # accounts and their purchases
 node --env-file=.env.local scripts/members.mjs add student@example.com "Student Name" --days 365
 node --env-file=.env.local scripts/members.mjs revoke student@example.com
 node --env-file=.env.local scripts/members.mjs list
