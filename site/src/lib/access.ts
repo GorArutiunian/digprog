@@ -45,8 +45,25 @@ async function accountAction(action: string, body: object): Promise<AuthResult> 
   }
 }
 
-export const signUp = (name: string, email: string, password: string) =>
-  accountAction("signup", { name, email, password });
+type Sent = { ok: true } | { ok: false; error: string; code?: string };
+
+async function sendAction(action: string, body: object): Promise<Sent> {
+  try {
+    const { res, data } = await post(action, body);
+    return res.ok ? { ok: true } : { ok: false, error: data.error ?? FAILED, code: data.code };
+  } catch {
+    return { ok: false, error: OFFLINE };
+  }
+}
+
+/** Step 1 of sign-up: emails a 6-digit code. No account exists until confirmSignUp succeeds. */
+export const startSignUp = (name: string, email: string, password: string) =>
+  sendAction("signup", { name, email, password });
+
+export const resendSignUpCode = (email: string) => sendAction("resend", { email });
+
+/** Step 2 of sign-up: the emailed code creates the account and signs in. */
+export const confirmSignUp = (email: string, code: string) => accountAction("confirm", { email, code });
 
 export const signIn = (email: string, password: string) => accountAction("login", { email, password });
 

@@ -47,6 +47,43 @@ export const accounts = {
     return rows[0] ?? null;
   },
 
+  /** Replaces any earlier pending sign-up for the same email. expiresAt is epoch milliseconds. */
+  async savePendingSignup({ email, name, passwordHash, codeHash, expiresAt }) {
+    const expires = new Date(expiresAt).toISOString();
+    await sql()`
+      INSERT INTO pending_signups (email, name, password_hash, code_hash, attempts, expires_at)
+      VALUES (${email}, ${name}, ${passwordHash}, ${codeHash}, 0, ${expires})
+      ON CONFLICT (email) DO UPDATE SET
+        name = EXCLUDED.name, password_hash = EXCLUDED.password_hash, code_hash = EXCLUDED.code_hash,
+        attempts = 0, expires_at = EXCLUDED.expires_at, created_at = now()
+    `;
+    if (Math.random() < 0.05) await sql()`DELETE FROM pending_signups WHERE created_at < now() - interval '1 day'`;
+  },
+
+  /** Returns the pending sign-up with expiresAt in epoch milliseconds, or null. */
+  async findPendingSignup(email) {
+    const rows = await sql()`
+      SELECT email, name, password_hash, code_hash, attempts, expires_at FROM pending_signups WHERE email = ${email}
+    `;
+    const row = rows[0];
+    return row ? { ...row, expiresAt: new Date(row.expires_at).getTime() } : null;
+  },
+
+  async updatePendingCode(email, codeHash, expiresAt) {
+    await sql()`
+      UPDATE pending_signups SET code_hash = ${codeHash}, attempts = 0, expires_at = ${new Date(expiresAt).toISOString()}
+      WHERE email = ${email}
+    `;
+  },
+
+  async countPendingFailure(email) {
+    await sql()`UPDATE pending_signups SET attempts = attempts + 1 WHERE email = ${email}`;
+  },
+
+  async deletePendingSignup(email) {
+    await sql()`DELETE FROM pending_signups WHERE email = ${email}`;
+  },
+
   async updatePassword(id, passwordHash) {
     await sql()`UPDATE users SET password_hash = ${passwordHash} WHERE id = ${id}`;
   },

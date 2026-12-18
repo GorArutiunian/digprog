@@ -27,11 +27,28 @@ function memoryAccounts() {
   const users = [];
   const purchases = [];
   const attempts = [];
+  const pending = new Map();
   const comps = new Set();
   return {
     users,
     purchases,
+    pending,
     comps,
+    async savePendingSignup({ email, name, passwordHash, codeHash, expiresAt }) {
+      pending.set(email, { email, name, password_hash: passwordHash, code_hash: codeHash, attempts: 0, expiresAt });
+    },
+    async findPendingSignup(email) {
+      return pending.has(email) ? { ...pending.get(email) } : null;
+    },
+    async updatePendingCode(email, codeHash, expiresAt) {
+      Object.assign(pending.get(email), { code_hash: codeHash, attempts: 0, expiresAt });
+    },
+    async countPendingFailure(email) {
+      pending.get(email).attempts += 1;
+    },
+    async deletePendingSignup(email) {
+      pending.delete(email);
+    },
     async findUser(email) {
       return users.find((u) => u.email === email) ?? null;
     },
@@ -72,14 +89,21 @@ function memoryAccounts() {
 
 const accounts = memoryAccounts();
 const sent = [];
+const codes = [];
+let codeEmailFails = false;
 const auth = createAuthHandler({
   secret: () => SECRET,
   accounts,
   hashPassword,
   verifyPassword,
   sendResetEmail: async (mail) => sent.push(mail),
+  sendSignupCode: async (mail) => {
+    if (codeEmailFails) throw new Error("Resend down");
+    codes.push(mail);
+  },
   now: () => clock,
 });
+const lastCode = (email) => codes.filter((c) => c.to === email).at(-1)?.code;
 const media = createMediaHandler({
   secret: () => SECRET,
   accounts,
@@ -168,17 +192,62 @@ await test("signup: validates email and password length", async () => {
   assert.equal(accounts.users.length, 0);
 });
 
-let session;
-await test("signup: creates the account, signs in, and stores no plain password", async () => {
+const confirm = (email, code) => call(auth, { method: "POST", query: { action: "confirm" }, body: { email, code } });
+
+await test("signup: emails a 6-digit code and creates no account until it is entered", async () => {
   const r = await call(auth, {
     method: "POST",
     query: { action: "signup" },
     body: { name: " Ana ", email: " Student@Example.com ", password: "first-password" },
   });
   assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { ok: true, pending: true, email: "student@example.com" });
+  assert.equal(r.headers["set-cookie"], undefined, "no session before the code");
+  assert.equal(accounts.users.length, 0);
+  assert.match(lastCode("student@example.com"), /^\d{6}$/);
+  assert.ok(!accounts.pending.get("student@example.com").code_hash.includes(lastCode("student@example.com")));
+});
+
+await test("confirm: wrong codes are refused, and 5 wrong tries need a new code", async () => {
+  const good = lastCode("student@example.com");
+  const wrong = good === "000000" ? "111111" : "000000";
+  let r = await confirm("student@example.com", "12");
+  assert.equal(r.status, 400);
+  for (let i = 0; i < 5; i += 1) {
+    r = await confirm("student@example.com", wrong);
+    assert.equal(r.status, 400);
+  }
+  r = await confirm("student@example.com", good);
+  assert.equal(r.status, 429, "even the right code is blocked after 5 misses");
+  assert.equal(r.json.code, "resend");
+  assert.equal(accounts.users.length, 0);
+});
+
+await test("resend: a fresh code works; the old one does not; codes expire after 15 minutes", async () => {
+  const old = lastCode("student@example.com");
+  let r = await call(auth, { method: "POST", query: { action: "resend" }, body: { email: "student@example.com" } });
+  assert.equal(r.status, 200);
+  const fresh = lastCode("student@example.com");
+  if (fresh !== old) assert.equal((await confirm("student@example.com", old)).status, 400);
+  clock += 16 * 60_000;
+  r = await confirm("student@example.com", fresh);
+  assert.equal(r.status, 400);
+  assert.equal(r.json.code, "resend");
+  clock -= 16 * 60_000;
+  r = await call(auth, { method: "POST", query: { action: "resend" }, body: { email: "nobody@example.com" } });
+  assert.equal(r.json.code, "restart");
+});
+
+let session;
+await test("confirm: the right code creates the account, signs in, and stores no plain password", async () => {
+  await call(auth, { method: "POST", query: { action: "resend" }, body: { email: "student@example.com" } });
+  const r = await confirm("student@example.com", ` ${lastCode("student@example.com")} `);
+  assert.equal(r.status, 200);
   assert.deepEqual(r.json.user, { id: "1", email: "student@example.com", name: "Ana", member: false, plan: null });
   assert.match(r.headers["set-cookie"], new RegExp(`^${SESSION_COOKIE}=.+HttpOnly.+SameSite=Lax.+Secure`));
   assert.ok(!accounts.users[0].password_hash.includes("first-password"));
+  assert.equal(accounts.pending.size, 0);
+  assert.equal((await confirm("student@example.com", lastCode("student@example.com"))).status, 400, "code is single-use");
   session = cookieFrom(r);
 });
 
@@ -186,6 +255,18 @@ await test("signup: the same email cannot register twice", async () => {
   const r = await call(auth, { method: "POST", query: { action: "signup" }, body: { email: "student@example.com", password: "another-one" } });
   assert.equal(r.status, 409);
   assert.equal(r.json.code, "exists");
+});
+
+await test("signup: at most 5 codes an hour per email, and a failed email is reported", async () => {
+  codeEmailFails = true;
+  let r = await call(auth, { method: "POST", query: { action: "signup" }, body: { email: "flaky@example.com", password: "flaky-pass-1" } });
+  assert.equal(r.status, 502);
+  codeEmailFails = false;
+  for (let i = 0; i < 4; i += 1) {
+    await call(auth, { method: "POST", query: { action: "resend" }, body: { email: "flaky@example.com" } });
+  }
+  r = await call(auth, { method: "POST", query: { action: "resend" }, body: { email: "flaky@example.com" } });
+  assert.equal(r.status, 429);
 });
 
 await test("session: signed in without a purchase means no membership", async () => {
@@ -366,7 +447,7 @@ await test("reset: expired links are refused", async () => {
 await test("logout clears the cookie; unknown actions are 404", async () => {
   let r = await call(auth, { method: "POST", query: { action: "logout" } });
   assert.match(r.headers["set-cookie"], /Max-Age=0/);
-  r = await call(auth, { query: { action: "verify" } });
+  r = await call(auth, { query: { action: "nope" } });
   assert.equal(r.status, 404);
 });
 

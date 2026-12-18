@@ -1,3 +1,4 @@
+import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { passwordProblem } from "./passwords.js";
 import { queryParam, readBody, sendJson, siteOrigin } from "./http.js";
 import {
@@ -16,14 +17,33 @@ const LOGIN_MAX_FAILURES = 10;
 const LOGIN_WINDOW_MINUTES = 15;
 const RESET_MAX_REQUESTS = 5;
 const RESET_WINDOW_MINUTES = 60;
+const CODE_TTL_MINUTES = 15;
+const CODE_MAX_ATTEMPTS = 5;
+const CODE_MAX_SENDS = 5;
+const CODE_WINDOW_MINUTES = 60;
 
 function cleanName(value) {
   return String(value || "").replace(/\p{Cc}/gu, "").trim().slice(0, 80) || null;
 }
 
+const newCode = () => String(randomInt(0, 1_000_000)).padStart(6, "0");
+
+/** Only a keyed hash of the code is stored, so a database leak does not reveal live codes. */
+function codeHash(secret, email, code) {
+  return createHmac("sha256", secret).update(`signup:${email}:${code}`).digest("hex");
+}
+
+function sameHash(a, b) {
+  const x = Buffer.from(String(a));
+  const y = Buffer.from(String(b));
+  return x.length === y.length && timingSafeEqual(x, y);
+}
+
 /**
  * One function serves every account action to stay under the free plan's function limit:
- *   POST /api/auth?action=signup  { name, email, password }
+ *   POST /api/auth?action=signup  { name, email, password }  emails a 6-digit code; no account yet
+ *   POST /api/auth?action=confirm { email, code }            creates the account and signs in
+ *   POST /api/auth?action=resend  { email }                  emails a fresh code
  *   POST /api/auth?action=login   { email, password }
  *   POST /api/auth?action=logout
  *   GET  /api/auth?action=session -> { signedIn, user? }
@@ -53,20 +73,78 @@ export function createAuthHandler(deps) {
         return { id: String(user.id), email: user.email, name: user.name || "", member: access.member, plan: access.plan };
       };
 
+      const exists = () =>
+        sendJson(res, 409, { error: "An account with this email already exists. Sign in instead.", code: "exists" });
+      const tooManyCodes = () =>
+        sendJson(res, 429, { error: "Too many codes sent to this email. Try again in an hour." });
       if (action === "signup" && req.method === "POST") {
         const body = readBody(req);
         const email = normalizeEmail(body.email);
         if (!email) return sendJson(res, 400, { error: "Enter a valid email address." });
         const problem = passwordProblem(body.password);
         if (problem) return sendJson(res, 400, { error: problem });
-        const user = await accounts.createUser({
+        if (await accounts.findUser(email)) return exists();
+        if ((await accounts.countAttempts(email, "signup_code", CODE_WINDOW_MINUTES)) >= CODE_MAX_SENDS) {
+          return tooManyCodes();
+        }
+        const code = newCode();
+        await accounts.savePendingSignup({
           email,
           name: cleanName(body.name),
           passwordHash: await deps.hashPassword(body.password),
+          codeHash: codeHash(secret, email, code),
+          expiresAt: now + CODE_TTL_MINUTES * 60_000,
         });
-        if (!user) {
-          return sendJson(res, 409, { error: "An account with this email already exists. Sign in instead.", code: "exists" });
+        await accounts.recordAttempt(email, "signup_code");
+        try {
+          await deps.sendSignupCode({ to: email, code });
+        } catch (err) {
+          console.error("SIGNUP_CODE_EMAIL_ERROR", err instanceof Error ? err.message : err);
+          return sendJson(res, 502, { error: "We couldn’t send the code. Check the email address and try again." });
         }
+        return sendJson(res, 200, { ok: true, pending: true, email });
+      }
+
+      if (action === "resend" && req.method === "POST") {
+        const email = normalizeEmail(readBody(req).email);
+        if (!email) return sendJson(res, 400, { error: "Enter a valid email address." });
+        const pending = await accounts.findPendingSignup(email);
+        if (!pending) return sendJson(res, 400, { error: "This sign-up has expired. Start again.", code: "restart" });
+        if ((await accounts.countAttempts(email, "signup_code", CODE_WINDOW_MINUTES)) >= CODE_MAX_SENDS) {
+          return tooManyCodes();
+        }
+        const code = newCode();
+        await accounts.updatePendingCode(email, codeHash(secret, email, code), now + CODE_TTL_MINUTES * 60_000);
+        await accounts.recordAttempt(email, "signup_code");
+        try {
+          await deps.sendSignupCode({ to: email, code });
+        } catch (err) {
+          console.error("SIGNUP_CODE_EMAIL_ERROR", err instanceof Error ? err.message : err);
+          return sendJson(res, 502, { error: "We couldn’t send the code. Please try again." });
+        }
+        return sendJson(res, 200, { ok: true });
+      }
+
+      if (action === "confirm" && req.method === "POST") {
+        const body = readBody(req);
+        const email = normalizeEmail(body.email);
+        const code = String(body.code ?? "").replace(/\D/g, "");
+        if (!email || code.length !== 6) return sendJson(res, 400, { error: "Enter the 6-digit code from your email." });
+        const pending = await accounts.findPendingSignup(email);
+        if (!pending) return sendJson(res, 400, { error: "This sign-up has expired. Start again.", code: "restart" });
+        if (pending.attempts >= CODE_MAX_ATTEMPTS) {
+          return sendJson(res, 429, { error: "Too many wrong codes. Send yourself a new code.", code: "resend" });
+        }
+        if (pending.expiresAt < now) {
+          return sendJson(res, 400, { error: "This code has expired. Send yourself a new code.", code: "resend" });
+        }
+        if (!sameHash(pending.code_hash, codeHash(secret, email, code))) {
+          await accounts.countPendingFailure(email);
+          return sendJson(res, 400, { error: "That code isn’t right. Check the email and try again." });
+        }
+        const user = await accounts.createUser({ email, name: pending.name, passwordHash: pending.password_hash });
+        await accounts.deletePendingSignup(email);
+        if (!user) return exists();
         return sendJson(res, 200, { ok: true, user: await publicUser(user) }, sessionHeader(user));
       }
 

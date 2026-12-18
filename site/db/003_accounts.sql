@@ -7,6 +7,17 @@ CREATE TABLE IF NOT EXISTS users (
   created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Sign-ups waiting for the emailed 6-digit code. The account is only created once the code is entered.
+CREATE TABLE IF NOT EXISTS pending_signups (
+  email         TEXT PRIMARY KEY,
+  name          TEXT,
+  password_hash TEXT NOT NULL,
+  code_hash     TEXT NOT NULL,
+  attempts      INT NOT NULL DEFAULT 0,
+  expires_at    TIMESTAMPTZ NOT NULL,
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS purchases (
   id                    BIGSERIAL PRIMARY KEY,
   user_id               BIGINT NOT NULL REFERENCES users(id),
