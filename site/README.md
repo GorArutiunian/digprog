@@ -1,3 +1,32 @@
+# DigProg site
+
+## Gated course videos
+
+Videos are not in git. They live in a private Cloudflare R2 bucket and are only reachable through
+short-lived signed links that `/api/lesson-media` hands to signed-in members.
+
+- Members: `members` table in Neon (`db/002_members.sql`). Manage with `scripts/members.mjs`.
+- Sign-in: emailed one-click link (`/api/auth`), 15 minutes, then a 30-day cookie. No passwords.
+- Env vars: see `.env.example` (`SESSION_SECRET`, `SITE_URL`, `R2_*`, `DATABASE_URL`, `RESEND_*`).
+- Offline tests: `node scripts/test-gate.mjs`
+
+```bash
+# one time
+node --env-file=.env.local scripts/members.mjs migrate
+node --env-file=.env.local scripts/publish-lessons.mjs --src ../course/output --dry-run
+node --env-file=.env.local scripts/publish-lessons.mjs --src ../course/output   # uploads, switches lessons on
+
+# day to day
+node --env-file=.env.local scripts/members.mjs add student@example.com "Student Name" --days 365
+node --env-file=.env.local scripts/members.mjs revoke student@example.com
+node --env-file=.env.local scripts/members.mjs list
+```
+
+A lesson whose `videoSrc` starts with `/` is a public file shipped with the site (the L001 demo).
+Any other `videoSrc` is an R2 key and goes through the gate.
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

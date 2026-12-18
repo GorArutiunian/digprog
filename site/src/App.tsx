@@ -11,11 +11,13 @@ import { Tools } from "./pages/Tools";
 import { Community } from "./pages/Community";
 import { LiveEvents } from "./pages/LiveEvents";
 import { Profile } from "./pages/Profile";
+import { SignIn } from "./pages/SignIn";
 
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
+      <Route path="/signin" element={<SignIn />} />
       <Route path="/checkout" element={<Checkout />} />
       <Route path="/onboarding" element={<Onboarding />} />
       <Route path="/app" element={<MemberShell />}>

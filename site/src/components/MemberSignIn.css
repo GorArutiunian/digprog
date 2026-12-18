@@ -1,0 +1,87 @@
+.member-signin {
+  display: grid;
+  gap: 0.6rem;
+  max-width: 28rem;
+  padding: 1.4rem;
+  border-radius: 14px;
+  background: rgba(36, 87, 230, 0.1);
+  border: 1px solid rgba(126, 166, 255, 0.35);
+  color: #f7faff;
+}
+
+.member-signin h2 {
+  margin: 0;
+}
+
+.member-signin p {
+  margin: 0;
+  color: rgba(247, 250, 255, 0.72);
+  line-height: 1.5;
+}
+
+.member-signin label {
+  font-weight: 600;
+  margin-top: 0.3rem;
+}
+
+.member-signin input {
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(10, 22, 40, 0.6);
+  color: inherit;
+  font: inherit;
+}
+
+.member-signin button {
+  padding: 0.75rem 1rem;
+  border: 0;
+  border-radius: 10px;
+  background: #ff8a3d;
+  color: #1a0f05;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.member-signin button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.member-signin .member-signin-ghost {
+  background: transparent;
+  color: #f7faff;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.member-signin .member-signin-error {
+  color: #ffb4a0;
+}
+
+.member-signin .member-signin-help {
+  font-size: 0.9rem;
+}
+
+.member-signin a {
+  color: #7ea6ff;
+}
+
+.signin-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+  background: #0b1730;
+}
+
+.signin-page-card {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.signin-page-card .member-signin-back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: #7ea6ff;
+}

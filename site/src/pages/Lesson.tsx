@@ -1,6 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import { MemberSignIn } from "../components/MemberSignIn";
 import { findLesson } from "../data/catalog";
+import { fetchLessonMedia } from "../lib/access";
+import type { MediaResult } from "../lib/access";
 import {
   getLessonProgress,
   loadProgress,
@@ -29,6 +32,35 @@ export function Lesson() {
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [submitted, setSubmitted] = useState<Record<number, boolean>>({});
   const [quizFinished, setQuizFinished] = useState(lp.quizDone);
+
+  // A videoSrc that starts with "/" is a public file shipped with the site (the L001 demo).
+  // Anything else lives in the private bucket and needs signed links from the server.
+  const needsSignedMedia = Boolean(
+    lesson?.lesson.hasVideo && lesson.lesson.videoSrc && !lesson.lesson.videoSrc.startsWith("/"),
+  );
+  const [media, setMedia] = useState<{
+    id: string;
+    result: MediaResult;
+    captionsUrl: string | null;
+  } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!needsSignedMedia) return;
+    const controller = new AbortController();
+    let captionsUrl: string | null = null;
+    fetchLessonMedia(lessonId, controller.signal).then((result) => {
+      if (controller.signal.aborted) return;
+      if (result.status === "ok" && result.media.captions) {
+        captionsUrl = URL.createObjectURL(new Blob([result.media.captions], { type: "text/vtt" }));
+      }
+      setMedia({ id: lessonId, result, captionsUrl });
+    });
+    return () => {
+      controller.abort();
+      if (captionsUrl) URL.revokeObjectURL(captionsUrl);
+    };
+  }, [lessonId, needsSignedMedia, attempt]);
 
   if (!lesson) return <Navigate to="/app/learn" replace />;
 
@@ -96,6 +128,14 @@ export function Lesson() {
     });
   }
 
+  const signed = needsSignedMedia && media?.id === lessonId ? media : null;
+  const video =
+    !needsSignedMedia
+      ? { url: L.videoSrc, poster: L.posterSrc, captions: L.captionsSrc }
+      : signed?.result.status === "ok"
+        ? { url: signed.result.media.video, poster: signed.result.media.poster, captions: signed.captionsUrl }
+        : { url: null, poster: null, captions: null };
+
   const idxInLevel = level.lessons.findIndex((x) => x.id === L.id);
   const nextLesson = level.lessons[idxInLevel + 1];
 
@@ -121,28 +161,45 @@ export function Lesson() {
       <div className="lesson-grid">
         <section className="lesson-main">
           {L.hasVideo && L.videoSrc ? (
-            <div className="lesson-player">
-              <video
-                ref={videoRef}
-                className="lesson-video"
-                poster={L.posterSrc ?? undefined}
-                controls
-                playsInline
-                preload="metadata"
-                onEnded={markVideoWatched}
-              >
-                <source src={L.videoSrc} type="video/mp4" />
-                {L.captionsSrc && (
-                  <track kind="captions" src={L.captionsSrc} srcLang="en" label="English" default />
-                )}
-              </video>
-              <div className="lesson-player-meta">
-                <span>{L.durationLabel}</span>
-                <button type="button" onClick={markVideoWatched}>
-                  Mark video watched
+            video.url ? (
+              <div className="lesson-player">
+                <video
+                  key={video.url}
+                  ref={videoRef}
+                  className="lesson-video"
+                  poster={video.poster ?? undefined}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  onEnded={markVideoWatched}
+                >
+                  <source src={video.url} type="video/mp4" />
+                  {video.captions && (
+                    <track kind="captions" src={video.captions} srcLang="en" label="English" default />
+                  )}
+                </video>
+                <div className="lesson-player-meta">
+                  <span>{L.durationLabel}</span>
+                  <button type="button" onClick={markVideoWatched}>
+                    Mark video watched
+                  </button>
+                </div>
+              </div>
+            ) : signed === null ? (
+              <div className="lesson-pending">
+                <p>Loading video…</p>
+              </div>
+            ) : signed.result.status === "error" ? (
+              <div className="lesson-pending">
+                <h2>Video unavailable</h2>
+                <p>{signed.result.message}</p>
+                <button type="button" className="lesson-cta" onClick={() => setAttempt((n) => n + 1)}>
+                  Try again
                 </button>
               </div>
-            </div>
+            ) : signed.result.status === "ok" ? null : (
+              <MemberSignIn reason={signed.result.status} />
+            )
           ) : (
             <div className="lesson-pending">
               <h2>Video pending (Sargis)</h2>
