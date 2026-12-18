@@ -27,6 +27,23 @@ node --env-file=.env.local scripts/members.mjs revoke student@example.com
 node --env-file=.env.local scripts/members.mjs list
 ```
 
+### Paddle prices
+
+Create (or find) the products and prices with `scripts/create-paddle-prices.mjs`; it picks sandbox or live
+from the API key and prints the `VITE_PADDLE_PRICE_*` lines. Sandbox and live have different IDs.
+
+Sandbox (created 18 Dec 2026):
+
+```
+VITE_PADDLE_ENV=sandbox
+VITE_PADDLE_PRICE_BASIC=pri_01ma5397mt17q1b28dybbqv34t
+VITE_PADDLE_PRICE_BASIC_NY=pri_01ma5397wxg2zdp1ah1599bx9j
+VITE_PADDLE_PRICE_PRO=pri_01ma53992yh2mmcm3qjj33wwjw
+VITE_PADDLE_PRICE_PRO_NY=pri_01ma5399d4qw0qwbcsy6e1ce66
+VITE_PADDLE_PRICE_PRO_PLUS=pri_01ma539a4gjv7ak7bmknz0mhn7
+VITE_PADDLE_PRICE_PRO_PLUS_NY=pri_01ma539adf1kerzgtj5bnt9zk2
+```
+
 A lesson whose `videoSrc` starts with `/` is a public file shipped with the site (the L001 demo).
 Any other `videoSrc` is an R2 key and goes through the gate.
 
